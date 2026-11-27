@@ -18,14 +18,15 @@ converted to normalized servo ``[-100, 100]`` on write.
 """
 
 from logging import getLogger
-import time
 
+import numpy as np
 from pydantic import model_validator
 
+from solarian.core.actuator_module import SPEED_BACKSTOP_MARGIN
 from solarian.core.gripper_module import GripperConfig, GripperModule
-from solarian.core.data import PosData
 from solarian.core.ik import FrameOffset
 from solarian_robstride.actuator import RobstrideServo
+from solarian_robstride.protocol import PROTOCOL_CPR, RunMode, params_for_model
 from solarian_gripper1.aperture import (
     APERTURE_CLOSED_MM,
     APERTURE_OPEN_MM,
@@ -40,7 +41,7 @@ class Gripper1RobstrideConfig(GripperConfig):
 
     ``aperture_closed_mm`` / ``aperture_open_mm`` are the physical finger
     aperture (fingertip separation) at the two ends of travel. They must
-    match the servo calibration and the ``sim_range_*`` joint range. Defaults are
+    match the servo calibration and the joint's range in the MJCF. Defaults are
     ruler measurements (fully closed 0 mm, fully open 85 mm).
     """
 
@@ -82,36 +83,49 @@ class Gripper1RobstrideModule(GripperModule):
             source,
         )
 
+        # Run mode only takes while the motor is disabled. The bus enables onto
+        # the present position, so torque-on holds, not slams.
         self.disable_torque()
         self.configure_components(
-            {
-                "run_mode": 5,  # CSP
-                "limit_spd": 4.0,
-            },
-            component_names=["gripper"],
+            {"run_mode": int(RunMode.POSITION_CSP)}, component_names=["gripper"]
         )
         self.enable_torque()
-        time.sleep(0.05)
-        self._hold_present_pose()
+        # After the enable: a disabled motor ignores a limit_spd write.
+        self.apply_speed_backstop()
 
-    # ---- safety hooks (called by the align-ik CLI) -------------------------
-    def _hold_present_pose(self) -> None:
-        """Latch Goal to the raw encoder so torque-on cannot slam."""
-        present = self.read_sensors(PosData, ["gripper"], normalize=False)
-        self.module_bus.write(
-            {"gripper": PosData(value=present["gripper"]["value"])},
-            normalize=False,
+    def apply_speed_backstop(self):
+        """``limit_spd`` = margin x ``max_speed``, converted from mm/s to rad/s.
+
+        The aperture mapping is not linear, so the conversion takes its steepest
+        stretch: wherever the jaws are, a move at ``max_speed`` stays under it.
+        """
+        max_speed = self.cfg.max_speed
+        mm_per_s = float(max_speed if isinstance(max_speed, (int, float)) else max_speed[0])
+        table = self.cfg.aperture_table
+        if table is not None:
+            norm_per_mm = float(
+                np.max(np.abs(np.diff(table.norm) / np.diff(table.aperture_mm)))
+            )
+        else:
+            lo, hi = self.scalar_limits()
+            norm_per_mm = 200.0 / abs(hi - lo)
+        cfg = self.actuators["gripper"].cfg
+        if cfg.real_range_min is None or cfg.real_range_max is None:
+            logger.warning(
+                "Gripper1 Robstride '%s': not calibrated, so mm/s cannot be converted "
+                "to a motor speed; the motor keeps its own speed cap.",
+                self.name,
+            )
+            return
+        ticks_per_norm = abs(cfg.real_range_max - cfg.real_range_min) / 200.0
+        params = params_for_model(cfg.model)
+        rad_per_tick = (params.p_max - params.p_min) / (PROTOCOL_CPR - 1)
+        limit = SPEED_BACKSTOP_MARGIN * mm_per_s * norm_per_mm * ticks_per_norm * rad_per_tick
+        self.configure_components({"limit_spd": limit}, component_names=["gripper"])
+        logger.info(
+            "Gripper1 Robstride '%s': motor speed cap %.2f rad/s (%.0f mm/s x %.1f)",
+            self.name,
+            limit,
+            mm_per_s,
+            SPEED_BACKSTOP_MARGIN,
         )
-
-    def enter_safe_hold(self) -> None:
-        """Hold the gripper where it is until armed (no jump on power-up)."""
-        self._hold_present_pose()
-        self.enable_torque()
-
-    def on_arm(self) -> None:
-        """Re-hold + re-enable torque so arming never jumps the gripper."""
-        self._hold_present_pose()
-        self.enable_torque()
-
-    def on_disarm(self) -> None:
-        pass

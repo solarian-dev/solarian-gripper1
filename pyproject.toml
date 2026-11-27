@@ -48,6 +48,7 @@ solarian_gripper1 = [
     "assets/gripper1_robstride.xml",
     "assets/gripper1_robstride_description/config.yaml",
     "assets/gripper1_robstride_description/meshes/*.stl",
+    "agent/*.md",
 ]
 
 # Entry points below are managed by `solarian create-plugin`. Each component

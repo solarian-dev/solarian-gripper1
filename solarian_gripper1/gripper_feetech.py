@@ -16,7 +16,7 @@ physical target:
 
 Because the module always emits the *same* normalized value to
 ``write_actuators``, real and sim stay consistent as long as their endpoints
-(yaml ``real_range_*`` vs. ``sim_range_*``) describe the same physical
+(yaml ``real_range_*`` vs. the joint's MJCF range) describe the same physical
 apertures configured here as ``aperture_open_mm`` / ``aperture_closed_mm``.
 
 Trajectory upsampling uses the core GripperModule scalar path
@@ -47,7 +47,7 @@ class Gripper1FeetechConfig(GripperConfig):
 
     ``aperture_closed_mm`` / ``aperture_open_mm`` are the physical finger
     aperture (fingertip separation) at the two ends of travel. They must
-    match the servo calibration and the ``sim_range_*`` joint range. Defaults are
+    match the servo calibration and the joint's range in the MJCF. Defaults are
     ruler measurements (fully closed 0 mm, fully open 85 mm). The old CAD
     pair 29.4 / 138.4 is replaced on load.
     """

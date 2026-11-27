@@ -3,13 +3,13 @@
 # Copied into a project's conf/ directory by `solarian add-module`. Commands are
 # given as finger aperture in mm; the module converts to the servo's normalized
 # space, and each backend maps that to the physical target (real: yaml
-# real_range_*; sim: sim_joint / sim_range_* below).
+# real_range_*; sim: the limits of sim_joint in the MJCF).
 
 # Serial port / device address the servo bus connects to.
 port: /dev/ttyUSB0
 
 # Control loop frequency (Hz).
-frequency: 30
+frequency: 90
 interpolator_type: scalar
 max_speed: 80.0
 
@@ -27,12 +27,8 @@ actuators:
         # exported; the right slide's travel is the mirror of the left.
         # Prefix must match the ModuleAttachment prefix in the robot's scene.
         sim_joint: "gripper/left_manifold_to_rail"
-        sim_range_min: 0 # joint fully open  (fingers apart)
-        sim_range_max: 0.0545 # joint fully closed (fingers together)
-        # Flip so normalized -100 -> closed (range_max), 100 -> open (range_min),
+        # Flip so normalized -100 -> closed (joint max), 100 -> open (joint min),
         # matching aperture_closed_mm / aperture_open_mm.
         sim_drive_mode: 1
         sim_followers:
             - joint: "gripper/right_manifold_to_rail"
-              range_min: -0.0545 # closed
-              range_max: 0 # open
