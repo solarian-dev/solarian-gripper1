@@ -102,6 +102,7 @@ class Gripper1FeetechModule(GripperModule):
             "I_Coefficient": 2,
             "D_Coefficient": 2,
         })
+        self.apply_motor_params()
         # Hold present before torque-on so a stale Goal_Position cannot slam
         # the jaws into a hard stop on startup.
         self._hold_present_pose()

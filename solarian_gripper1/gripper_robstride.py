@@ -89,6 +89,7 @@ class Gripper1RobstrideModule(GripperModule):
         self.configure_components(
             {"run_mode": int(RunMode.POSITION_CSP)}, component_names=["gripper"]
         )
+        self.apply_motor_params()
         self.enable_torque()
         # After the enable: a disabled motor ignores a limit_spd write.
         self.apply_speed_backstop()
