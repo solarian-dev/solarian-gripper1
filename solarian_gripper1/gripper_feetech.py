@@ -117,6 +117,10 @@ class Gripper1FeetechModule(GripperModule):
             normalize=False,
         )
 
+    def energise(self) -> None:
+        self._hold_present_pose()
+        super().energise()
+
     def enter_safe_hold(self) -> None:
         """Hold the gripper where it is until armed (no jump on power-up)."""
         self._hold_present_pose()
