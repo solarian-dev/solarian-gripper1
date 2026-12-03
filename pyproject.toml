@@ -1,6 +1,6 @@
 [project]
 name = "solarian-gripper1"
-version = "0.3.1"
+version = "0.3.2"
 description = "solarian-gripper1, a single-actuator parallel gripper with a wrist camera, designed with reference to UMI"
 authors = [
     {name = "Raul Garreta", email = "raul@solarian.dev"}
@@ -10,20 +10,20 @@ license = {text = "Apache-2.0"}
 classifiers = ["License :: OSI Approved :: Apache Software License"]
 requires-python = ">=3.10"
 dependencies = [
-    "solarian>=0.7.0",
-    "solarian-feetech>=0.1.1",
+    "solarian>=0.8.0",
+    "solarian-feetech>=0.2.0",
 ]
 
 [project.optional-dependencies]
 # Only Gripper1RobstrideModule imports solarian_robstride, so the Feetech
 # variant installs and runs without it.
 robstride = [
-    "solarian-robstride>=0.1.1",
+    "solarian-robstride>=0.2.0",
 ]
 # The servo SDKs, for the machine wired to the gripper. Without them the
 # modules still import, so a relay or controller can build the robot's schema.
 hardware = [
-    "solarian-feetech[hardware]>=0.1.1",
+    "solarian-feetech[hardware]>=0.2.0",
 ]
 
 [build-system]
